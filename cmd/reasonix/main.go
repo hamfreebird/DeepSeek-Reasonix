@@ -49,7 +49,11 @@ func init() {
 
 func main() {
 	provider.SetClientVersion(version)
-	os.Exit(runWithCrashCapture(os.Args[1:], version))
+	args := os.Args[1:]
+	if len(args) > 0 && (args[0] == "self" || args[0] == "selfdev" || args[0] == "dev") {
+		os.Exit(cli.SelfDevMain(args[0], args[1:], version))
+	}
+	os.Exit(runWithCrashCapture(args, version))
 }
 
 func runWithCrashCapture(args []string, buildVersion string) (exitCode int) {

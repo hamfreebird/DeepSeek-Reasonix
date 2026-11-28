@@ -273,5 +273,12 @@ export const SETTINGS: Messages = {
   "settings.performance_card": { zh: "性能", en: "Performance" },
   "settings.tool_calls_and_thinking_fold": { zh: "回复里工具调用和思考默认收起，只留最后的结论", en: "Tool calls and thinking fold by default, leaving the final answer" },
   "settings.show_n_files_changed_above_input": { zh: "输入框顶部显示「n 个文件已更改」", en: "Show “n files changed” at the top of the composer" },
-  "settings.notice_when_feedback_adopted": { zh: "反馈被采纳、等级提升时提示你", en: "Tell you when feedback is adopted or your level rises" },
+  "settings.selfdev": { zh: "自我迭代", en: "Self-development" },
+  "settings.selfdev_hint": { zh: "构建本机源码并热切换 CLI；迭代会话使用独立 worktree", en: "Build this checkout and hot-switch the CLI; sessions use their own worktree" },
+  "settings.selfdev_build": { zh: "构建", en: "Build" },
+  "settings.selfdev_switch": { zh: "切换", en: "Switch" },
+  "settings.selfdev_rollback": { zh: "回滚", en: "Roll back" },
+  "settings.selfdev_current": { zh: "当前构建", en: "Current build" },
+  "settings.selfdev_running": { zh: "运行中", en: "Running" },
+  "settings.selfdev_no_builds": { zh: "还没有构建", en: "No builds yet" },
 };

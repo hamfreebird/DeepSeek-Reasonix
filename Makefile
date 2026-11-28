@@ -9,7 +9,7 @@ GOEXE := $(shell go env GOEXE)
 # One pin for the Makefile and the CI lint job; see .github/workflows/ci.yml.
 GOLANGCI_VERSION := $(shell cat .golangci-version)
 
-.PHONY: build vet fmt lint lint-go lint-install lint-cross lint-update coverage-gate coverage-gate-update pricecheck acp-conformance check test studio-test sdk-test sdk-test-race hooks cross clean studio
+.PHONY: build vet fmt lint lint-go lint-install lint-cross lint-update coverage-gate coverage-gate-update pricecheck acp-conformance check test studio-test sdk-test sdk-test-race hooks cross clean studio selfdev
 
 build:
 	CGO_ENABLED=0 go build -ldflags "$(LDFLAGS)" -o bin/reasonix$(GOEXE) ./cmd/reasonix
@@ -118,3 +118,10 @@ cross:
 
 clean:
 	rm -rf bin dist
+
+# Build this checkout into the self-development store, activate it, and keep a
+# supervisor over it. `reasonix self switch latest` in another terminal reloads.
+selfdev:
+	go run ./cmd/reasonix self build
+	go run ./cmd/reasonix self switch latest
+	go run ./cmd/reasonix self run

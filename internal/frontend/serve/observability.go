@@ -12,6 +12,7 @@ import (
 func (s *Server) registerObservabilityRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /observability", s.observabilitySettings)
 	mux.HandleFunc("POST /observability", s.saveObservabilitySettings)
+	s.registerSelfDevRoutes(mux)
 }
 
 func (s *Server) observabilitySettings(w http.ResponseWriter, _ *http.Request) {
