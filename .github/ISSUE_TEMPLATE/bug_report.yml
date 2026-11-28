@@ -6,18 +6,14 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thanks for filing a bug. Pick which version line you're on below — it gets
-        labeled automatically, no maintainer action needed. Not sure which line
-        you run? See the [version roadmap](https://github.com/esengine/DeepSeek-Reasonix/discussions/10748).
-  - type: dropdown
-    id: version-line
+        This is a personal fork with no issue triage. Upstream development ended
+        on 2026-11-12; v2.61.0 was its last release. Include the commit you built
+        from.
+  - type: input
+    id: commit
     attributes:
-      label: Version line
-      description: Which line are you running?
-      options:
-        - "2.x — Reasonix Studio, studio branch (active development)"
-        - "1.x — main-v2 branch (maintenance / stable)"
-        - "0.x — legacy TypeScript (maintenance only)"
+      label: Commit
+      description: The commit you built from.
     validations:
       required: true
   - type: input

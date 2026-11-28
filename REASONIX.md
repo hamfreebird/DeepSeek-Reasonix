@@ -4,6 +4,15 @@ This file is loaded into every session's system prompt (the cache-stable prefix)
 so keep it concise and durable — it is the project's standing instructions to the
 agent. It is the Reasonix analog of Claude Code's CLAUDE.md.
 
+## Upstream status
+
+- Upstream (`esengine/DeepSeek-Reasonix`) is no longer maintained. `origin` is a
+  personal fork and the copy that matters: nothing is owed upstream, and no
+  decision waits on their review, CI or release train.
+- Because no CI outside this machine stands behind a change, the local gates are
+  the whole verification story: `make lint`, `make check` and the test targets
+  must pass here before a change is called done.
+
 ## Conventions
 
 - Go kernel under `internal/`; each package owns one concern. A package's long

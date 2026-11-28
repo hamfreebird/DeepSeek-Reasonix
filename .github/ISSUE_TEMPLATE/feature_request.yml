@@ -3,17 +3,11 @@ description: Suggest an idea or improvement
 title: "[Feature]: "
 labels: ["enhancement"]
 body:
-  - type: dropdown
-    id: version-line
+  - type: markdown
     attributes:
-      label: Version line
-      description: Which line is this for?
-      options:
-        - "2.x — Reasonix Studio, studio branch (active development)"
-        - "1.x — main-v2 branch (maintenance / stable)"
-        - "0.x — legacy TypeScript (maintenance only)"
-    validations:
-      required: true
+      value: |
+        This is a personal fork with no issue triage; nothing here promises a
+        reply or a merge.
   - type: textarea
     id: problem
     attributes:

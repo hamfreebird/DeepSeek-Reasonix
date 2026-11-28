@@ -1,6 +1,6 @@
 ---
-owner: @esengine
-backup: @SivanCola
+owner: @hamfreebird
+backup: @github-handle
 status: active
 reviewed: 2026-09-17
 ---
@@ -17,18 +17,13 @@ Enforcement: `make check` and CI run `repolint`; rule IDs below name its finding
 | O1 | Every path MUST match a `.github/CODEOWNERS` rule listing exactly a primary and a backup. |
 | O2 | The primary MUST review and merge changes to the path; the backup acts when the primary is unavailable. |
 | O3 | A CODEOWNERS rule MUST match at least one file. Delete the rule with the file. |
-| O4 | Owners MUST have write access to the repository. |
+| O4 | A named owner MUST have write access; `@github-handle` marks a slot a single-maintainer fork has not filled. |
 
 Current areas:
 
 | Area | Paths | Primary | Backup |
 | --- | --- | --- | --- |
-| Kernel, Studio shell, tooling, standing instructions | `*` | @esengine | @SivanCola |
-| User guides and references | `docs/`, `sdk/`, `README*`, `SECURITY.md` | @SivanCola | @esengine |
-| Studio contracts and processes | `docs/STUDIO_*.md`, `docs/DOCS_STANDARD.md`, `docs/*_CONTRACT.md`, `docs/TOOL_APPROVAL_MODES.md`, `docs/CAPABILITY_DIAGNOSTICS.md`, `docs/CHECKPOINTS.md`, `docs/EXTENSION_*.md`, `docs/SUBAGENT_*.md`, `docs/SESSION_MEMORY_RETRIEVAL.md` | @esengine | @SivanCola |
-| Release lines and moving between them | `docs/ROADMAP.md`, `docs/MIGRATING.md` | @esengine | @SivanCola |
-| Kernel design proposals | `docs/design/` | @esengine | @SivanCola |
-| Release notes and release signing | `release-notes/`, `.signpath/`, `release-studio.yml` | @esengine | @SivanCola |
+| Everything in this fork | `*` | @hamfreebird | @github-handle |
 
 ## 2. Document classes
 

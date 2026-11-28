@@ -2,43 +2,16 @@
 
 ## Supported Versions
 
-Reasonix security fixes are prioritized for the currently developed Go rewrite
-and the current 1.x release line.
-
-| Version or branch | Security support |
-| --- | --- |
-| `main-v2` / 1.x releases | Supported |
-| `v1` / 0.x legacy branch | Critical fixes only, where practical |
-| Older releases, forks, or modified builds | Not covered unless the issue is reproducible upstream |
-
-If you are unsure whether a version is affected, report against the newest
-released 1.x version and include the exact version or commit you tested.
+This fork publishes no releases and offers no security support. Upstream
+development ended on 2026-11-12; v2.61.0 was its last release. No version or
+branch of this tree is covered by a security response commitment.
 
 ## Reporting a Vulnerability
 
-Please report security issues privately. Do not open a public issue with exploit
-details, secrets, crash dumps, or proof-of-concept payloads.
-
-Preferred reporting path:
-
-1. Use GitHub private vulnerability reporting for this repository, if available.
-2. If private reporting is not available to you, open a minimal public issue
-   asking for a private maintainer contact path. Do not include exploit details
-   in that issue.
-
-Please include:
-
-- Affected Reasonix version, commit, operating system, and installation method.
-- The feature or surface involved, such as CLI, desktop app, HTTP `serve`, bot
-  gateway, MCP plugin, built-in tool, updater, or configuration loading.
-- Clear reproduction steps using dummy credentials and non-sensitive files.
-- The expected impact, such as secret disclosure, arbitrary file access,
-  command execution, sandbox escape, authentication bypass, or supply-chain risk.
-- Any relevant logs with API keys, tokens, local paths, and personal data
-  redacted.
-
-Do not send real provider API keys, bot credentials, OAuth tokens, private
-workspace files, or third-party user data.
+There is no private reporting channel here and no maintainer response promise.
+If you believe you found a vulnerability, assess and fix it in your own fork, or
+report it to whoever operates the build you use. Do not send secrets, crash
+dumps or exploit details to this repository's public issues.
 
 ## Security Boundaries
 
@@ -179,10 +152,5 @@ of one of the boundaries above:
 
 ## Coordinated Disclosure
 
-This is a community-maintained project. Maintainers will make a best-effort
-assessment, ask follow-up questions when needed, and coordinate fixes before
-public disclosure for confirmed vulnerabilities.
-
-Please give maintainers reasonable time to investigate and release a fix before
-publishing exploit details. If you plan to disclose on a timeline, include that
-timeline in your initial report.
+This fork has no coordinated disclosure process. Any fix lands in the public
+history with no advance notice.

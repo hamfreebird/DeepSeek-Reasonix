@@ -1,8 +1,8 @@
 ---
 description: Draft a short note from supplied, verified facts.
 argument-hint: <issue> <verified facts>
-owner: "@esengine"
-backup: "@SivanCola"
+owner: "@hamfreebird"
+backup: "@github-handle"
 status: active
 reviewed: 2026-10-01
 ---

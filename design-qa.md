@@ -1,7 +1,7 @@
 ---
 status: active
-owner: @esengine
-backup: @SivanCola
+owner: @hamfreebird
+backup: @github-handle
 reviewed: 2026-10-18
 ---
 
