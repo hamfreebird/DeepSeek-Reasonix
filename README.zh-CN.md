@@ -152,6 +152,8 @@ reasonix dev --base HEAD     # 隔离的 worktree、HOME、构建存储与端口
 
 设置 → 账号与关于 → 自我迭代 会显示当前构建，并可直接构建、切换、回滚。
 每个 `dev` 会话拥有独立 worktree、私有 `REASONIX_HOME` 和端口，不影响并行项目。
+切换时子进程带 `-c` 重启，被中断的会话会恢复。
+
 切换不会改变 provider 可见前缀：`internal/assembly/boot` 的 effect test 守住这条边界。
 详见 [docs/SELFDEV.md](./docs/SELFDEV.md)。
 

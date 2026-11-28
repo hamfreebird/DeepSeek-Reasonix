@@ -168,7 +168,8 @@ switch and roll back from the Studio window.
 Each `dev` session owns a git worktree, a private `REASONIX_HOME` and a port,
 so parallel projects stay untouched.
 
-A switch does not change the provider-visible prefix: the
+A switch restarts the child with `-c`, so the interrupted session resumes. It
+does not change the provider-visible prefix: the
 `internal/assembly/boot` effect test holds that boundary. See
 [docs/SELFDEV.md](./docs/SELFDEV.md).
 

@@ -38,7 +38,8 @@ its own build store and a port in `5274-5473` (`REASONIX_SELFDEV_PORT`).
 1. Start the supervisor once: `reasonix self run`.
 2. Build a change: `reasonix self build`.
 3. Activate it: `reasonix self switch latest`. The supervisor kills the child
-   and starts the new build within one second.
+   and starts the new build within one second, with `-c` so the interrupted
+   session resumes.
 4. If the new build exits during the 3-second health window, the supervisor
    restores `previous` and restarts once.
 

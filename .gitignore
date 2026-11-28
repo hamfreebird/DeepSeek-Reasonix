@@ -99,3 +99,6 @@ scripts/official-theme-art/__pycache__/
 
 # Local test credentials; never commit.
 /token.txt
+
+# Repo-build Studio state (development user data and reasonix home).
+/.studio-dev/

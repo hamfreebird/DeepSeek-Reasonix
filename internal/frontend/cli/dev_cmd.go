@@ -77,9 +77,10 @@ func devCommand(args []string, version string) int {
 		"REASONIX_SELFDEV_PORT=" + strconv.Itoa(session.Port),
 	}
 	if err := layout.Supervise(ctx, selfdev.SupervisorOptions{
-		Args: childArgs,
-		Env:  append(os.Environ(), env...),
-		Dir:  session.Worktree,
+		Args:   childArgs,
+		Env:    append(os.Environ(), env...),
+		Dir:    session.Worktree,
+		Resume: true,
 	}); err != nil {
 		if errors.Is(err, context.Canceled) {
 			return 130

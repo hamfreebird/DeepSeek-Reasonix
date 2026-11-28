@@ -15,6 +15,7 @@ type SupervisorOptions struct {
 	Args   []string
 	Env    []string
 	Dir    string
+	Resume bool
 	Poll   time.Duration
 	Health time.Duration
 	Stdout io.Writer
@@ -41,6 +42,7 @@ func (l Layout) Supervise(ctx context.Context, opts SupervisorOptions) error {
 		stderr = os.Stderr
 	}
 	rollbacks := 0
+	restarted := false
 	for {
 		id, err := l.Current()
 		if err != nil {
@@ -49,7 +51,7 @@ func (l Layout) Supervise(ctx context.Context, opts SupervisorOptions) error {
 		if id == "" {
 			return errors.New("selfdev: no active build; run `reasonix self build` and `reasonix self switch <id>`")
 		}
-		child := exec.Command(l.Exe(id), opts.Args...)
+		child := exec.Command(l.Exe(id), restartArgs(opts.Args, opts.Resume, restarted)...)
 		child.Dir = opts.Dir
 		child.Stdin = os.Stdin
 		child.Stdout = stdout
@@ -97,6 +99,7 @@ func (l Layout) Supervise(ctx context.Context, opts SupervisorOptions) error {
 			_ = child.Process.Kill()
 			<-done
 			close(stop)
+			restarted = true
 			continue
 		case runErr = <-done:
 			close(stop)
@@ -108,6 +111,7 @@ func (l Layout) Supervise(ctx context.Context, opts SupervisorOptions) error {
 			if prev, err := l.Previous(); err == nil && prev != "" && prev != id {
 				if err := l.Activate(prev, false); err == nil {
 					rollbacks++
+					restarted = true
 					continue
 				}
 			}
@@ -117,4 +121,13 @@ func (l Layout) Supervise(ctx context.Context, opts SupervisorOptions) error {
 		}
 		return runErr
 	}
+}
+
+// restartArgs adds --continue on a restart so the new process picks up the
+// session the supervisor interrupted. A one-off run keeps its arguments.
+func restartArgs(args []string, resume, restarted bool) []string {
+	if !restarted || !resume || len(args) > 0 {
+		return args
+	}
+	return []string{"-c"}
 }

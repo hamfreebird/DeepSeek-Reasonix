@@ -86,11 +86,19 @@ func readHub(ctx context.Context, in Install) VersionHub {
 	return hubOver(ctx, in, client)
 }
 
+// studioChannelRetired is true for this fork: no Studio release channel is
+// published, so the panel states the local build instead of a dead mirror.
+const studioChannelRetired = true
+
 // hubOver is Hub with the route already decided, so a test can answer the
 // catalog without reaching the network. The catalog URL stays a constant: what
 // is injectable here is how the fetch travels, never where it lands.
 func hubOver(ctx context.Context, in Install, client *http.Client) VersionHub {
 	hub := VersionHub{Current: in.Version, Pinned: PinnedVersion()}
+	if studioChannelRetired {
+		hub.Versions = versionRows(nil, in.Version)
+		return hub.nonNil()
+	}
 	ctx, cancel := context.WithTimeout(ctx, catalogTimeout)
 	defer cancel()
 	st, err := New(Options{Current: in.Version, Pinned: hub.Pinned, HTTP: client, IndexURL: StudioCatalog, UserAgent: UserAgent(in.Version)}).Check(ctx)

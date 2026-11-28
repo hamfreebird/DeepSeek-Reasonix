@@ -126,7 +126,7 @@ func SelfDevMain(cmd string, args []string, version string) int {
 func selfRun(layout selfdev.Layout, args []string) int {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
 	defer stop()
-	if err := layout.Supervise(ctx, selfdev.SupervisorOptions{Args: args, Env: os.Environ()}); err != nil {
+	if err := layout.Supervise(ctx, selfdev.SupervisorOptions{Args: args, Env: os.Environ(), Resume: true}); err != nil {
 		if errors.Is(err, context.Canceled) {
 			return 130
 		}

@@ -31,10 +31,17 @@ fi
 
 if [ -z "$host" ] || stale "$host" "$root/internal" "$root/cmd" "$root/go.mod" "$root/go.sum" "$here/packaging"; then
   echo "==> kernel"
-  (cd "$here" && pnpm build:host)
+  # Built directly: packaging/build-host.js also fetches the optional CUA driver,
+  # and a network refusal there must not keep the Studio shell from starting.
+  (cd "$root" && go build -o "$here/bin/reasonix-studio-host$(go env GOEXE)" ./cmd/reasonix-studio-host)
 else
   echo "==> kernel (up to date)"
 fi
 
 echo "==> studio"
-cd "$here" && exec pnpm start
+# The installed Studio holds the default user-data lock; the repo build keeps its
+# own state so both can be open and selfdev never touches an installed copy.
+state="${STUDIO_DEV_STATE:-$root/.studio-dev}"
+mkdir -p "$state/userdata" "$state/home"
+export REASONIX_HOME="${REASONIX_HOME:-$state/home}"
+cd "$here" && exec pnpm exec electron . --user-data-dir="$state/userdata"
