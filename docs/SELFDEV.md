@@ -60,3 +60,15 @@ hold the prefix stable.
 Builds are never deleted automatically. A bad build can be left alone; switch
 back to the id shown by `reasonix self status`. The worktree and its branch stay
 until removed with `git worktree remove` and `git branch -D`.
+
+## Starting the next iteration
+
+1. Build the current tree once with `make build` (or `reasonix self build`).
+2. Start an isolated session with `reasonix dev --base HEAD`. It prints the
+   worktree, private home and port, then supervises its own build.
+3. Edit inside that worktree. `reasonix self build && reasonix self switch latest`
+   reloads the supervisor without touching other sessions.
+4. Verify a parallel project read-only before trusting the change: `git -C <other>
+   status`, `go list -deps`, never a write.
+5. Land the change as a normal commit on `studio`; the worktree and branch
+   remain until `git worktree remove` and `git branch -D`.

@@ -150,6 +150,28 @@ market, remote device sharing, crash reporting and self-update all target
 endpoints that stopped with upstream; treat them as unavailable and build from
 source instead.
 
+## Self-development
+
+This fork can rebuild and switch its own CLI without replacing a running binary:
+
+```sh
+reasonix self build          # build this checkout into a versioned directory
+reasonix self switch latest  # supervisor restarts the child on its next poll
+reasonix self run            # keep a supervisor over the active build
+make selfdev                 # build + activate + supervise in one step
+reasonix dev --base HEAD     # isolated worktree, home, build store and port
+```
+
+Settings → About → Self-development shows the active build and can build,
+switch and roll back from the Studio window.
+
+Each `dev` session owns a git worktree, a private `REASONIX_HOME` and a port,
+so parallel projects stay untouched.
+
+A switch does not change the provider-visible prefix: the
+`internal/assembly/boot` effect test holds that boundary. See
+[docs/SELFDEV.md](./docs/SELFDEV.md).
+
 ## Documentation
 
 - **Getting started:** [Guide](./docs/GUIDE.md) · [CLI reference](./docs/CLI.md) ·

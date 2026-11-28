@@ -138,6 +138,23 @@ DeepSeek Harness（`dsh`）可以通过 ACP 把任务交给 Reasonix 作为子�
 本 fork 不运营任何上游服务。应用内账户、反馈、扩展市场、远程设备分享、崩溃上报和
 自动更新都指向随上游停服而失效的端点；请视为不可用，以源码构建为准。
 
+## 自我迭代
+
+本 fork 可以重新构建并切换自己的 CLI，无需替换正在运行的二进制：
+
+```sh
+reasonix self build          # 构建当前目录到版本化目录
+reasonix self switch latest  # 下一次轮询时 supervisor 重启子进程
+reasonix self run            # 用 supervisor 托住当前构建
+make selfdev                 # 构建 + 激活 + 托管，一步完成
+reasonix dev --base HEAD     # 隔离的 worktree、HOME、构建存储与端口
+```
+
+设置 → 账号与关于 → 自我迭代 会显示当前构建，并可直接构建、切换、回滚。
+每个 `dev` 会话拥有独立 worktree、私有 `REASONIX_HOME` 和端口，不影响并行项目。
+切换不会改变 provider 可见前缀：`internal/assembly/boot` 的 effect test 守住这条边界。
+详见 [docs/SELFDEV.md](./docs/SELFDEV.md)。
+
 ## 文档
 
 - **开始使用：** [指南](./docs/GUIDE.zh-CN.md) ·

@@ -53,6 +53,8 @@ export function SelfDev() {
     }
   };
 
+  const builds = status?.builds ?? [];
+
   return (
     <div className="srow" data-selfdev>
       {error && <p className="rnote" data-s="bad" role="alert">{error}</p>}
@@ -78,10 +80,10 @@ export function SelfDev() {
           {t("settings.selfdev_rollback")}
         </button>
       </div>
-      {status && status.builds.length > 0 && (
+      {builds.length > 0 && (
         <ul className="srow-list" aria-label={t("settings.selfdev")}>
-          {status.builds.map((b) => (
-            <li key={b.id} data-active={b.id === status.current || undefined}>
+          {builds.map((b) => (
+            <li key={b.id} data-active={b.id === status?.current || undefined}>
               <code>{b.id}</code> <span className="srow-hint">{b.commit} · {b.builtAt}</span>
             </li>
           ))}

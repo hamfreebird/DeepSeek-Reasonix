@@ -162,12 +162,12 @@ func (l Layout) writeManifest(info BuildInfo) error {
 func (l Layout) Builds() ([]BuildInfo, error) {
 	entries, err := os.ReadDir(l.BuildsDir())
 	if errors.Is(err, os.ErrNotExist) {
-		return nil, nil
+		return []BuildInfo{}, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("selfdev: list builds: %w", err)
 	}
-	var out []BuildInfo
+	out := []BuildInfo{}
 	for _, e := range entries {
 		if !e.IsDir() {
 			continue
