@@ -143,6 +143,13 @@ Technical highlights for advanced users.
   to six targets with one command. The result is a fully self-contained static
   binary — nothing to install on the target machine beyond the binary itself.
 
+## Upstream services
+
+This fork runs no upstream service. In-app accounts, feedback, the extension
+market, remote device sharing, crash reporting and self-update all target
+endpoints that stopped with upstream; treat them as unavailable and build from
+source instead.
+
 ## Documentation
 
 - **Getting started:** [Guide](./docs/GUIDE.md) · [CLI reference](./docs/CLI.md) ·

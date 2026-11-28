@@ -6,7 +6,6 @@ import { Community } from "./Community";
 import { Group } from "./Group";
 import { Logs } from "./Logs";
 import { SectionCard } from "./SectionCard";
-import { Sponsor } from "./Sponsor";
 import { TraceExport } from "./TraceExport";
 import { Versions } from "./Versions";
 
@@ -40,9 +39,6 @@ export function AccountSettings({ port, homePort, state, unread, reload }: Props
         <AuthorLine port={homePort} />
         <Group id="community" title={t("common.community_and_contributors")} hint={t("about.join_the_community_for_help")}>
           <Community port={homePort} />
-        </Group>
-        <Group id="sponsor" title={t("about.support_the_project")}>
-          <Sponsor port={homePort} />
         </Group>
       </SectionCard>
     </>

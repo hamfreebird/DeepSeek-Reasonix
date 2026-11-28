@@ -1588,7 +1588,7 @@ test("secrets named by their structure are redacted in every common spelling", (
   for (const plain of [
     "open /home/u/.config/reasonix/token.json: no such file or directory",
     "keyboard: us layout",
-    "author: esengine",
+    "author: example",
     "oauth: token expired",
     "keyring: the name is not activatable",
     "keychain: item not found",

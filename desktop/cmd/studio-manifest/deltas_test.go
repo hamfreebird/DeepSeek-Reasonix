@@ -15,7 +15,7 @@ import (
 // being offered.
 func TestManifestListsEachSignedDeltaFromTheMirror(t *testing.T) {
 	dir, deltaDir := testenv.TempDir(t), testenv.TempDir(t)
-	t.Setenv("GITHUB_REPOSITORY", "esengine/DeepSeek-Reasonix")
+	t.Setenv("GITHUB_REPOSITORY", "hamfreebird/DeepSeek-Reasonix")
 	if err := os.WriteFile(filepath.Join(dir, "ReasonixStudio-windows-amd64-installer.exe"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}

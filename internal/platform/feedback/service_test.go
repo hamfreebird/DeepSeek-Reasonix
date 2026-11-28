@@ -561,7 +561,7 @@ func TestListMineBeforeAnySubmitAsksNobody(t *testing.T) {
 }
 
 func TestListMineSendsIdentityAndMergesServerState(t *testing.T) {
-	st := &stub{mineBody: `{"items":[{"receipt":"FB-7K3M-9QX2","category":"bug","titleSnippet":"Sidebar loses selection","status":"fixed","issueNumber":11350,"issueUrl":"https://github.com/esengine/DeepSeek-Reasonix/issues/11350","resolvedVersion":"v2.25.0","createdAt":"2026-09-30T08:00:00Z","updatedAt":"2026-10-02T08:00:00Z"}]}`}
+	st := &stub{mineBody: `{"items":[{"receipt":"FB-7K3M-9QX2","category":"bug","titleSnippet":"Sidebar loses selection","status":"fixed","issueNumber":11350,"issueUrl":"https://github.com/hamfreebird/DeepSeek-Reasonix/issues/11350","resolvedVersion":"v2.25.0","createdAt":"2026-09-30T08:00:00Z","updatedAt":"2026-10-02T08:00:00Z"}]}`}
 	svc, _ := setup(t, st)
 	if _, err := svc.Submit(context.Background(), draft()); err != nil {
 		t.Fatal(err)

@@ -61,7 +61,7 @@ func TestFollowPassesTheHostsReleasesComeFrom(t *testing.T) {
 	for _, raw := range []string{
 		"https://dl.reasonix.io/studio/versions.json",
 		"https://reasonix.io/studio/x",
-		"https://github.com/esengine/DeepSeek-Reasonix/releases/download/v1/x",
+		"https://github.com/hamfreebird/DeepSeek-Reasonix/releases/download/v1/x",
 		"https://objects.githubusercontent.com/blob/x",
 	} {
 		if err := hop(t, raw, 1); err != nil {
