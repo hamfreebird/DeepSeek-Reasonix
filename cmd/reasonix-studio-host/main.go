@@ -129,6 +129,9 @@ func main() {
 		os.Exit(schedulerun.Exec(os.Args[3:]))
 	}
 	page := flag.String("page", "", "directory holding the built Studio page")
+	// A selfdev workspace restarts this host under a supervisor, so its address
+	// must survive the restart; the default is still an ephemeral loopback port.
+	addr := flag.String("addr", "", "loopback address to listen on (default: an ephemeral one)")
 	identity := flag.Bool("instance-id", false, "print the Studio instance this data home belongs to, and exit")
 	// The shell around this process knows which build it is; this process does
 	// not. os.Executable() here names the host binary, not the application.
@@ -168,7 +171,7 @@ func main() {
 	shell := shellIdentity{version: *studioVersion, exe: *studioApp, pid: *studioAppPID, logsDir: logsDirOf(*crashDir)}
 	releaseFatalLog, exitedFatalLog := crashreport.InstallFatalLog(*crashDir, defaultVersion(shell.version))
 	logs := &lastLine{w: os.Stderr}
-	code := run(parentLease(os.Stdin), os.Stdout, logs, *page, shell, driver)
+	code := run(parentLease(os.Stdin), os.Stdout, logs, *page, *addr, shell, driver)
 	if code == 0 {
 		releaseFatalLog()
 	} else {
@@ -225,7 +228,7 @@ func defaultVersion(stated string) string {
 // the handshake first and then one line per act a handover asks of the shell,
 // because that pipe is the only channel pointing that way; every log goes to
 // logs, which is why no line there can be mistaken for one of these.
-func run(lease io.Reader, handshakeTo, logs io.Writer, page string, shell shellIdentity, driver *computer.Driver) int {
+func run(lease io.Reader, handshakeTo, logs io.Writer, page, addr string, shell shellIdentity, driver *computer.Driver) int {
 	if driver != nil {
 		defer driver.Close()
 	}
@@ -261,7 +264,7 @@ func run(lease io.Reader, handshakeTo, logs io.Writer, page string, shell shellI
 	defer hub.Shutdown()
 	startScheduleTicker(ctx, lease != nil, hub, logs)
 
-	bound, err := bind(hub.Handler())
+	bound, err := bind(hub.Handler(), addr)
 	phases.mark(startupBind)
 	if err != nil {
 		fmt.Fprintln(logs, "reasonix-studio-host:", err)
@@ -296,10 +299,20 @@ type bound struct {
 // bind is the startup order the boundary depends on. The socket comes first
 // because nothing can name the origin until the kernel owns a port, and the
 // credential is minted here rather than read, so no configuration reaches it.
-func bind(next http.Handler) (*bound, error) {
-	ln, err := serve.ListenLoopback()
+func bind(next http.Handler, addr string) (*bound, error) {
+	var ln net.Listener
+	var err error
+	if strings.TrimSpace(addr) == "" {
+		ln, err = serve.ListenLoopback()
+	} else {
+		ln, err = net.Listen("tcp4", addr)
+	}
 	if err != nil {
 		return nil, err
+	}
+	if tcp, ok := ln.Addr().(*net.TCPAddr); !ok || !tcp.IP.IsLoopback() {
+		_ = ln.Close()
+		return nil, fmt.Errorf("host: --addr must be a loopback address, got %s", ln.Addr())
 	}
 	token, err := launchCredential()
 	if err != nil {

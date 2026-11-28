@@ -62,6 +62,20 @@ Builds are never deleted automatically. A bad build can be left alone; switch
 back to the id shown by `reasonix self status`. The worktree and its branch stay
 until removed with `git worktree remove` and `git branch -D`.
 
+## The iteration workspace
+
+`reasonix self workspace start` runs a Studio kernel for one iteration on the
+loopback and records it as a local remote in the host book:
+
+```sh
+reasonix self workspace start --id iter1 --port 5290
+```
+
+It prints the host name (`selfdev-iter1`). Open it from Studio's remote hosts:
+the pane is a normal conversation over the checkout, and the `reasonix self
+build` / `switch` it runs are the ones the supervisor reloads next. The host
+shares this process's home, so settings, sessions and the token resolve once.
+
 ## Starting the next iteration
 
 1. Build the current tree once with `make build` (or `reasonix self build`).

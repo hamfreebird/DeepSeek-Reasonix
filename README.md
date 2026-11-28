@@ -170,7 +170,10 @@ so parallel projects stay untouched.
 
 A switch restarts the child with `-c`, so the interrupted session resumes. It
 does not change the provider-visible prefix: the
-`internal/assembly/boot` effect test holds that boundary. See
+`internal/assembly/boot` effect test holds that boundary.
+
+`reasonix self workspace start` opens this checkout as a local remote pane in
+Studio, so iteration happens in a normal conversation. See
 [docs/SELFDEV.md](./docs/SELFDEV.md).
 
 ## Documentation

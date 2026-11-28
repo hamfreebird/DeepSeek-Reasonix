@@ -106,6 +106,8 @@ func selfCommand(args []string, version string) int {
 		}
 		fmt.Printf("rolled back to: %s\n", id)
 		return 0
+	case "workspace":
+		return selfWorkspaceCommand(layout, rest, version)
 	case "run":
 		return selfRun(layout, pos)
 	default:

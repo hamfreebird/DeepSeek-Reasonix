@@ -43,6 +43,9 @@ type RemoteHostEntry struct {
 	Workspaces   []string             `toml:"workspaces,omitempty"`
 	ServeInstall string               `toml:"serve_install"`  // remote CLI: auto|npm|upload|never
 	Provider     string               `toml:"provider"`       // model credentials: local (this machine, over the tunnel) | remote (that host's own)
+	// TokenFile holds the loopback token for kind "local". The token is minted
+	// per launch, so it lives in a file rather than in this configuration.
+	TokenFile string `toml:"token_file,omitempty"`
 	UseSSHConfig bool                 `toml:"use_ssh_config"` // layer ~/.ssh/config values under unset fields
 	Forwards     []RemoteForwardEntry `toml:"forwards"`
 	// Disabled keeps the row in the book but stops this machine from being
@@ -99,6 +102,9 @@ func (r RemoteConfig) Clone() RemoteConfig {
 const (
 	RemoteKindSSH = "ssh"
 	RemoteKindWSL = "wsl"
+	// RemoteKindLocal is a kernel already running on this machine: Host:Port
+	// with the token kept in TokenFile. No SSH is involved.
+	RemoteKindLocal = "local"
 )
 
 // HostKind is the normalized kind, defaulting to ssh. An unrecognized value is
@@ -115,6 +121,9 @@ func (e RemoteHostEntry) HostKind() string {
 // for ssh, with the port shown only when it is not 22, and wsl:<distro> for a
 // WSL distribution.
 func (e RemoteHostEntry) Target() string {
+	if e.HostKind() == RemoteKindLocal {
+		return "local:" + e.Name
+	}
 	if e.HostKind() == RemoteKindWSL {
 		return "wsl:" + e.Distro
 	}
@@ -222,6 +231,13 @@ func validateRemoteHost(e RemoteHostEntry) error {
 		}
 		if e.Port < 0 || e.Port > 65535 {
 			return fmt.Errorf("remote host %q: port %d out of range", e.Name, e.Port)
+		}
+	case RemoteKindLocal:
+		if strings.TrimSpace(e.Host) == "" {
+			return fmt.Errorf("remote host %q: host is required", e.Name)
+		}
+		if e.Port <= 0 || e.Port > 65535 {
+			return fmt.Errorf("remote host %q: port is required", e.Name)
 		}
 	case RemoteKindWSL:
 		if err := validateWSLHost(e); err != nil {

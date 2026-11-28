@@ -141,7 +141,7 @@ func testHub(t *testing.T, cfg config.ServeConfig) (*serve.Hub, chan string) {
 func startHost(t *testing.T, cfg config.ServeConfig) (*bound, chan string, func()) {
 	t.Helper()
 	hub, got := testHub(t, cfg)
-	b, err := bind(hub.Handler())
+	b, err := bind(hub.Handler(), "")
 	if err != nil {
 		t.Fatalf("bind: %v", err)
 	}
@@ -190,7 +190,7 @@ func ask(t *testing.T, b *bound, method, path string, mut func(*http.Request)) (
 // The socket is never reachable from anywhere but this machine, and the address
 // is what the origin and every later check are derived from.
 func TestHostBindsOnlyToLoopback(t *testing.T) {
-	b, err := bind(http.NotFoundHandler())
+	b, err := bind(http.NotFoundHandler(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,12 +211,12 @@ func TestHostBindsOnlyToLoopback(t *testing.T) {
 // The credential belongs to one launch. Two hosts started from the same machine
 // and the same config must not be able to drive each other.
 func TestHostMintsAFreshCredentialPerLaunch(t *testing.T) {
-	first, err := bind(http.NotFoundHandler())
+	first, err := bind(http.NotFoundHandler(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer first.listener.Close()
-	second, err := bind(http.NotFoundHandler())
+	second, err := bind(http.NotFoundHandler(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -418,7 +418,7 @@ func TestRunServesUntilTheParentLetsGo(t *testing.T) {
 	go func() { _, _ = io.Copy(io.Discard, logs) }()
 
 	done := make(chan int, 1)
-	go func() { done <- run(lease, announced, logged, page, shellIdentity{version: "2.10.0"}, nil) }()
+	go func() { done <- run(lease, announced, logged, page, "", shellIdentity{version: "2.10.0"}, nil) }()
 
 	line, err := bufio.NewReader(stdout).ReadString('\n')
 	if err != nil {

@@ -52,7 +52,7 @@ func TestAssembledTrayLanguage(t *testing.T) {
 				t.Fatalf("assemble: %v", err)
 			}
 			defer hub.Shutdown()
-			b, err := bind(hub.Handler())
+			b, err := bind(hub.Handler(), "")
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -155,7 +155,9 @@ reasonix dev --base HEAD     # 隔离的 worktree、HOME、构建存储与端口
 切换时子进程带 `-c` 重启，被中断的会话会恢复。
 
 切换不会改变 provider 可见前缀：`internal/assembly/boot` 的 effect test 守住这条边界。
-详见 [docs/SELFDEV.md](./docs/SELFDEV.md)。
+
+`reasonix self workspace start` 会把当前 checkout 作为本机 remote 打开成 Studio
+标签页，迭代就在普通会话里进行。详见 [docs/SELFDEV.md](./docs/SELFDEV.md)。
 
 ## 文档
 

@@ -12,7 +12,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net"
+	"os"
+	"path/filepath"
 	"runtime"
+	"strconv"
 	"strings"
 	"sync"
 
@@ -272,6 +276,9 @@ func (p *Pool) Attach(ctx context.Context, host, workspace string, call Call) (*
 	if host == "" {
 		return nil, errors.New("attach: no host named")
 	}
+	if entry, ok := localHost(host); ok {
+		return attachLocal(entry, workspace)
+	}
 	l, dialer := p.holdLink(host)
 	var unsubscribe func()
 	if dialer {
@@ -300,6 +307,45 @@ func (p *Pool) Attach(ctx context.Context, host, workspace string, call Call) (*
 		Addr:      s.addr,
 		Token:     s.token,
 		release:   func() { p.dropSpace(l, s, unsubscribe) },
+	}, nil
+}
+
+// localHost reads a kind "local" entry: a kernel already running on this
+// machine, which needs no dial and no forward.
+func localHost(name string) (config.RemoteHostEntry, bool) {
+	cfg, err := config.Load()
+	if err != nil || cfg == nil {
+		return config.RemoteHostEntry{}, false
+	}
+	entry, ok := cfg.RemoteHost(name)
+	if !ok || entry.HostKind() != config.RemoteKindLocal {
+		return config.RemoteHostEntry{}, false
+	}
+	return entry, true
+}
+
+// attachLocal hands back the address of a kernel this machine already runs. The
+// token is read per attach because a restart mints a new one.
+func attachLocal(entry config.RemoteHostEntry, workspace string) (*Endpoint, error) {
+	path := strings.TrimSpace(entry.TokenFile)
+	if path == "" {
+		// The entry may not carry token_file (older renderers drop it); the
+		// selfdev workspace convention names the file after the host.
+		path = filepath.Join(config.ReasonixHomeDir(), "selfdev", "workspaces",
+			strings.TrimPrefix(entry.Name, "selfdev-")+".token")
+	}
+	token, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("attach: local token: %w", err)
+	}
+	if strings.TrimSpace(workspace) == "" {
+		workspace = entry.Workspace
+	}
+	return &Endpoint{
+		Host:      entry.Name,
+		Workspace: workspace,
+		Addr:      net.JoinHostPort(entry.Host, strconv.Itoa(entry.Port)),
+		Token:     strings.TrimSpace(string(token)),
 	}, nil
 }
 

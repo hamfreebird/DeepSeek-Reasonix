@@ -26,6 +26,9 @@ type RemoteEndpoint struct {
 	Workspace string // remote workspace path, as the remote kernel spells it
 	Addr      string // local end of the forward, host:port
 	Token     string // what the remote serve's token gate expects
+	// Origin is set for a kernel on this machine, whose loopback gate checks
+	// the Origin header. An SSH-forwarded kernel does not.
+	Origin string
 	// Where the far hub publishes this pane's runtime. Without it the proxy
 	// lands on that hub's default runtime, and two panes on one workspace
 	// would drive a single conversation between them.
@@ -235,6 +238,9 @@ func farRequest(ctx context.Context, ep RemoteEndpoint, method, path string, bod
 	}
 	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Cookie", cookieToken+"="+ep.Token)
+	if ep.Origin != "" {
+		req.Header.Set("Origin", ep.Origin)
+	}
 	resp, err := http.DefaultClient.Do(req)
 	if err != nil {
 		// The same condition the proxy below reports, reached through a
@@ -317,6 +323,10 @@ func (h *Hub) openRemoteRuntime(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		writeErr(w, http.StatusBadGateway, err)
 		return
+	}
+	// A kernel on this machine sits behind a loopback gate that checks Origin.
+	if strings.HasPrefix(req.Host, "selfdev-") {
+		ep.Origin = "http://" + ep.Addr
 	}
 	// The pane drives a runtime of its own over there. The one the far kernel
 	// started with belongs to whoever opens that port in a browser.
