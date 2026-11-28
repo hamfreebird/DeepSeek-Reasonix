@@ -70,7 +70,7 @@ describe("my feedback", () => {
     const onFile = vi.fn();
     render(<FeedbackMine port={port} onFile={onFile} />);
     await userEvent.click(await screen.findByRole("link", { name: "#11302" }));
-    expect(onFile).toHaveBeenCalledWith("https://github.com/esengine/DeepSeek-Reasonix/issues/11302");
+    expect(onFile).toHaveBeenCalledWith("https://github.com/hamfreebird/DeepSeek-Reasonix/issues/11302");
   });
 
   it("says so when nothing was ever sent", async () => {
@@ -179,14 +179,14 @@ describe("refreshing", () => {
     await screen.findByText("FB-AAAA-0001");
     const links = [...document.querySelectorAll<HTMLAnchorElement>("a[data-action='feedback.link']")];
     expect(links.map((a) => a.href)).toEqual([
-      "https://github.com/esengine/DeepSeek-Reasonix/issues/11350",
-      "https://github.com/esengine/DeepSeek-Reasonix/issues/1",
-      "https://github.com/esengine/DeepSeek-Reasonix/issues/11302",
+      "https://github.com/hamfreebird/DeepSeek-Reasonix/issues/11350",
+      "https://github.com/hamfreebird/DeepSeek-Reasonix/issues/1",
+      "https://github.com/hamfreebird/DeepSeek-Reasonix/issues/11302",
     ]);
     for (const a of links) expect(a.rel).toBe("noopener noreferrer");
     expect(document.body.innerHTML).not.toContain("evil.example");
     await userEvent.click(links[0]!);
-    expect(onFile).toHaveBeenCalledWith("https://github.com/esengine/DeepSeek-Reasonix/issues/11350");
+    expect(onFile).toHaveBeenCalledWith("https://github.com/hamfreebird/DeepSeek-Reasonix/issues/11350");
   });
 
   it("does not link an issue number that is not a positive integer", async () => {

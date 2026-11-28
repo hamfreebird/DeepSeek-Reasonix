@@ -4,7 +4,6 @@ import { AuthorLine } from "./AuthorLine";
 import { Community } from "./Community";
 import { Group } from "./Group";
 import { Logs } from "./Logs";
-import { Sponsor } from "./Sponsor";
 import { UpdateMode } from "./UpdateMode";
 import { Versions } from "./Versions";
 
@@ -35,9 +34,6 @@ export function About({ port }: { port: AgentPort }) {
         hint={t("遇到问题、想交流用法或想参与进来，可以加入社区；下面是为 Reasonix 提交过代码的人。")}
       >
         <Community port={port} />
-      </Group>
-      <Group id="sponsor" title={t("赞助")}>
-        <Sponsor port={port} />
       </Group>
     </>
   );

@@ -8,7 +8,7 @@ reviewed: 2026-09-30
 # Studio release runbook
 
 > Upstream archive. This fork publishes no releases and cannot run this runbook;
-> it is kept so the upstream release machinery remains readable.
+> the workflow and signing files it names are no longer in the tree.
 
 Workflow: `.github/workflows/release-studio.yml`. Trigger: push of a `studio-vX.Y.Z` tag.
 

@@ -2,7 +2,7 @@
   "name": "dsh-plugin-reasonix",
   "version": "0.1.0",
   "description": "Use Reasonix as a subagent in DeepSeek Harness (dsh) through its ACP provider. Configuration only, no code.",
-  "homepage": "https://reasonix.io",
+  "homepage": "https://github.com/hamfreebird/DeepSeek-Reasonix",
   "author": "Reasonix",
   "keywords": [
     "dsh-plugin",
@@ -14,7 +14,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/esengine/DeepSeek-Reasonix.git",
+    "url": "git+https://github.com/hamfreebird/DeepSeek-Reasonix.git",
     "directory": "integrations/dsh-plugin"
   },
   "files": [

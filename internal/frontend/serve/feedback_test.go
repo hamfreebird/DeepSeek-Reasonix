@@ -55,7 +55,7 @@ func (f *feedbackStub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if r.Method == http.MethodGet {
-		_, _ = io.WriteString(w, `{"items":[{"receipt":"FB-7K3M-9QX2","category":"bug","titleSnippet":"x","status":"recorded","issueNumber":11350,"issueUrl":"https://github.com/esengine/DeepSeek-Reasonix/issues/11350","createdAt":"2026-09-30T08:00:00Z","updatedAt":"2026-09-30T09:00:00Z"}]}`)
+		_, _ = io.WriteString(w, `{"items":[{"receipt":"FB-7K3M-9QX2","category":"bug","titleSnippet":"x","status":"recorded","issueNumber":11350,"issueUrl":"https://github.com/hamfreebird/DeepSeek-Reasonix/issues/11350","createdAt":"2026-09-30T08:00:00Z","updatedAt":"2026-09-30T09:00:00Z"}]}`)
 		return
 	}
 	w.WriteHeader(http.StatusCreated)

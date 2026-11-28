@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import "./testkit";
 import { Community } from "./Community";
@@ -8,8 +8,6 @@ import { AuthorLine } from "./AuthorLine";
 import { profileUrl } from "./communityLinks";
 import contributors from "../data/contributors.json";
 import type { AgentPort } from "../port/port";
-
-const QR = import.meta.glob("../assets/qq-group-qr.svg", { query: "?raw", import: "default", eager: true }) as Record<string, string>;
 
 afterEach(() => {
   cleanup();
@@ -19,75 +17,30 @@ afterEach(() => {
 const portWith = (openExternal = vi.fn(async () => {})) => ({ openExternal }) as unknown as Pick<AgentPort, "openExternal">;
 
 describe("community and contributors", () => {
-  it("names the group and shows its number", () => {
-    render(<Community port={portWith()} logins={["a"]} />);
-    expect(screen.getByText("DeepSeek-Reasonix官方群")).toBeTruthy();
-    expect(screen.getByText("1093562660")).toBeTruthy();
-  });
-
-  it("opens the join link, Discord and issues through the host", async () => {
+  it("opens issues and the contributor graph through the host", async () => {
     const openExternal = vi.fn(async () => {});
     render(<Community port={portWith(openExternal)} logins={["a"]} />);
-    await userEvent.click(screen.getByRole("button", { name: "加入 QQ 群" }));
-    expect(openExternal).toHaveBeenLastCalledWith("https://qm.qq.com/q/i59b0z2R8s");
-    await userEvent.click(screen.getByRole("button", { name: "Discord" }));
-    expect(openExternal).toHaveBeenLastCalledWith("https://discord.gg/XF78rEME2D");
     await userEvent.click(screen.getByRole("button", { name: "GitHub issues" }));
-    expect(openExternal).toHaveBeenLastCalledWith("https://github.com/esengine/DeepSeek-Reasonix/issues");
+    expect(openExternal).toHaveBeenLastCalledWith("https://github.com/hamfreebird/DeepSeek-Reasonix/issues");
+    await userEvent.click(screen.getByRole("button", { name: "查看全部贡献者" }));
+    expect(openExternal).toHaveBeenLastCalledWith("https://github.com/hamfreebird/DeepSeek-Reasonix/graphs/contributors");
   });
 
   it("says so, with the address, when the host cannot open it", async () => {
     const openExternal = vi.fn(async () => { throw new Error("no browser"); });
     render(<Community port={portWith(openExternal)} logins={[]} />);
-    await userEvent.click(screen.getByRole("button", { name: "Discord" }));
-    expect((await screen.findByRole("alert")).textContent).toContain("https://discord.gg/XF78rEME2D");
+    await userEvent.click(screen.getByRole("button", { name: "GitHub issues" }));
+    expect((await screen.findByRole("alert")).textContent).toContain("https://github.com/hamfreebird/DeepSeek-Reasonix/issues");
   });
 
-  it("copies the group number", async () => {
-    const writeText = vi.fn(async () => {});
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    render(<Community port={portWith()} logins={[]} />);
-    await userEvent.click(screen.getByRole("button", { name: "复制群号" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith("1093562660"));
-  });
-
-  it("references a QR image that exists", () => {
-    render(<Community port={portWith()} logins={[]} />);
-    const img = screen.getByRole("img", { name: "QQ 群二维码" }) as HTMLImageElement;
-    expect(img.getAttribute("src")).toBeTruthy();
-    expect(Object.values(QR)[0]).toMatch(/^<svg /);
-  });
-
-  it("shows the Douyin ID, copies it, and keeps the QR hidden until asked", async () => {
-    const writeText = vi.fn(async () => {});
-    Object.defineProperty(navigator, "clipboard", { value: { writeText }, configurable: true });
-    render(<Community port={portWith()} logins={[]} />);
-    expect(screen.getByText("做游戏的小鱼")).toBeTruthy();
-    expect(screen.getByText("22703872788")).toBeTruthy();
-    expect(screen.queryByRole("img", { name: "抖音二维码" })).toBeNull();
-    await userEvent.click(screen.getByRole("button", { name: "复制抖音号" }));
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith("22703872788"));
-    const toggle = screen.getByRole("button", { name: "显示二维码" });
-    await userEvent.click(toggle);
-    expect(toggle.getAttribute("aria-expanded")).toBe("true");
-    expect((screen.getByRole("img", { name: "抖音二维码" }) as HTMLImageElement).getAttribute("src")).toBeTruthy();
-    await userEvent.click(screen.getByRole("button", { name: "收起二维码" }));
-    expect(screen.queryByRole("img", { name: "抖音二维码" })).toBeNull();
-  });
-
-  it("has no Douyin link, only the ID", () => {
-    const { container } = render(<Community port={portWith()} logins={[]} />);
-    expect(container.innerHTML).not.toMatch(/douyin\.com/);
-  });
-
-  it("links the author to their GitHub profile through the host", async () => {
+  it("links the author to this fork's owner through the host", async () => {
     const openExternal = vi.fn(async () => {});
     render(<AuthorLine port={portWith(openExternal)} />);
     expect(screen.getByText("作者与维护者")).toBeTruthy();
-    const link = screen.getByRole("link", { name: "esengine" });
-    expect(link.getAttribute("href")).toBe("https://github.com/esengine");
+    const link = screen.getByRole("link", { name: "hamfreebird" });
+    expect(link.getAttribute("href")).toBe("https://github.com/hamfreebird");
     await userEvent.click(link);
-    expect(openExternal).toHaveBeenCalledWith("https://github.com/esengine");
+    expect(openExternal).toHaveBeenCalledWith("https://github.com/hamfreebird");
   });
 
   it("lists contributors as links to their exact profiles", async () => {
@@ -97,8 +50,6 @@ describe("community and contributors", () => {
     expect(link.getAttribute("href")).toBe("https://github.com/SivanCola");
     await userEvent.click(link);
     expect(openExternal).toHaveBeenLastCalledWith("https://github.com/SivanCola");
-    await userEvent.click(screen.getByRole("button", { name: "查看全部贡献者" }));
-    expect(openExternal).toHaveBeenLastCalledWith("https://github.com/esengine/DeepSeek-Reasonix/graphs/contributors");
   });
 
   it("never turns a hostile login into a URL", () => {
