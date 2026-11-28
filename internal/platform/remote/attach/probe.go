@@ -7,6 +7,7 @@ import (
 	"strings"
 	"time"
 
+	"reasonix/internal/contract/config"
 	"reasonix/internal/platform/remote/bootstrap"
 )
 
@@ -18,6 +19,11 @@ func (p *Pool) Probe(ctx context.Context, host string) (bootstrap.Report, error)
 	host = strings.TrimSpace(host)
 	if host == "" {
 		return bootstrap.Report{}, errors.New("attach: no host named")
+	}
+	// A kernel this machine already runs needs no dial and installs nothing;
+	// asking SSH about it would report the only route a local entry forbids.
+	if entry, ok := localHost(host); ok {
+		return localReport(entry), nil
 	}
 	l, dialer := p.holdLink(host)
 	if dialer {
@@ -47,4 +53,18 @@ func (p *Pool) Probe(ctx context.Context, host string) (bootstrap.Report, error)
 		FetchBinary:    p.opts.FetchBinary,
 		MinVersion:     bootstrap.PaneFloor(p.brokers(l)),
 	})
+}
+
+// localReport answers for a kernel this machine already runs: the routes a
+// machine over there would be asked about do not exist, and the one that does
+// is the loopback address its entry already carries. Its home is the folder the
+// entry names, which is the only start this build can state without reading
+// this process's.
+func localReport(entry config.RemoteHostEntry) bootstrap.Report {
+	return bootstrap.Report{
+		OS:     runtime.GOOS,
+		Arch:   runtime.GOARCH,
+		Home:   entry.DefaultWorkspace(),
+		Routes: []bootstrap.Route{{Name: "local"}},
+	}
 }

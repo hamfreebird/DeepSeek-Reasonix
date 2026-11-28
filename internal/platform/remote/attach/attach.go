@@ -310,9 +310,11 @@ func (p *Pool) Attach(ctx context.Context, host, workspace string, call Call) (*
 	}, nil
 }
 
-// localHost reads a kind "local" entry: a kernel already running on this
-// machine, which needs no dial and no forward.
+// localHost reads a configured kernel this machine already runs. The `local:`
+// spelling is accepted because that is how the host book names its target, and
+// a caller repeating it must not turn into an SSH dial.
 func localHost(name string) (config.RemoteHostEntry, bool) {
+	name = strings.TrimSpace(strings.TrimPrefix(strings.TrimSpace(name), "local:"))
 	cfg, err := config.Load()
 	if err != nil || cfg == nil {
 		return config.RemoteHostEntry{}, false
@@ -403,6 +405,13 @@ func (p *Pool) dial(l *link, call Call) (unsubscribe func()) {
 	if configured {
 		l.install = entry.ServeInstallMode()
 		l.provider = entry.ProviderMode()
+		// Attach answers a local kernel before reaching here; a dial means the
+		// host arrived in a spelling Attach did not recognise. Saying so is
+		// better than asking SSH to dial an address that was never one.
+		if entry.HostKind() == config.RemoteKindLocal {
+			fail(errors.New("attach: a local kernel needs no connection"))
+			return nil
+		}
 	}
 	var client Link
 	if configured && entry.HostKind() == config.RemoteKindWSL {

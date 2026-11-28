@@ -3,11 +3,14 @@ package attach
 import (
 	"context"
 	"errors"
+	"os"
 	"path"
+	"path/filepath"
 	"slices"
 	"strings"
 	"time"
 
+	"reasonix/internal/contract/config"
 	"reasonix/internal/platform/remote/sftpfs"
 )
 
@@ -51,6 +54,11 @@ func (p *Pool) Browse(ctx context.Context, host, dir string) (Listing, error) {
 	if host == "" {
 		return Listing{}, errors.New("attach: no host named")
 	}
+	// A kernel this machine already runs has its folders here, not behind SSH:
+	// the picker asks one question and a local entry answers it locally.
+	if entry, ok := localHost(host); ok {
+		return localBrowse(entry, dir)
+	}
 	l, dialer := p.holdLink(host)
 	if dialer {
 		p.dial(l, Call{})
@@ -93,4 +101,40 @@ func listingOf(at string, entries []sftpfs.Entry) Listing {
 		out.Folders, out.Truncated = out.Folders[:browseCap], true
 	}
 	return out
+}
+
+// localBrowse lists one directory on this machine for a kernel it already runs.
+// The far picker and this one ask the same question, so a local entry answers
+// here instead of being handed to SSH. Its starting folder is the one the entry
+// names — the input this build can state without reading this process's.
+func localBrowse(entry config.RemoteHostEntry, dir string) (Listing, error) {
+	at := strings.TrimSpace(dir)
+	if at == "" || at == "~" {
+		at = strings.TrimSpace(entry.DefaultWorkspace())
+	}
+	if at == "" {
+		return Listing{}, errors.New("attach: this local entry names no folder to start from")
+	}
+	abs, err := filepath.Abs(at)
+	if err != nil {
+		return Listing{}, err
+	}
+	entries, err := os.ReadDir(abs)
+	if err != nil {
+		return Listing{}, err
+	}
+	out := Listing{Path: abs}
+	if up := filepath.Dir(abs); up != abs {
+		out.Parent = up
+	}
+	for _, e := range entries {
+		if e.IsDir() {
+			out.Folders = append(out.Folders, Folder{Name: e.Name(), Path: filepath.Join(abs, e.Name())})
+		}
+	}
+	slices.SortFunc(out.Folders, func(a, b Folder) int { return strings.Compare(a.Name, b.Name) })
+	if len(out.Folders) > browseCap {
+		out.Folders, out.Truncated = out.Folders[:browseCap], true
+	}
+	return out, nil
 }

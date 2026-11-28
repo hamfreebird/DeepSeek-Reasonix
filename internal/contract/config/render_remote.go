@@ -22,7 +22,7 @@ func renderRemoteSection(b *strings.Builder, r RemoteConfig) {
 		b.WriteString("\n[[remote.hosts]]\n")
 		fmt.Fprintf(b, "name = %q\n", h.Name)
 		if h.Kind != "" {
-			fmt.Fprintf(b, "kind = %q   # ssh (default) | wsl, a WSL distribution on this machine\n", h.Kind)
+			fmt.Fprintf(b, "kind = %q   # ssh (default) | wsl, a WSL distribution here | local, a kernel already running here\n", h.Kind)
 		}
 		if h.Distro != "" {
 			fmt.Fprintf(b, "distro = %q\n", h.Distro)
@@ -32,6 +32,9 @@ func renderRemoteSection(b *strings.Builder, r RemoteConfig) {
 		}
 		if h.Port > 0 {
 			fmt.Fprintf(b, "port = %d\n", h.Port)
+		}
+		if h.TokenFile != "" {
+			fmt.Fprintf(b, "token_file = %q   # loopback token for kind \"local\"; minted per launch\n", h.TokenFile)
 		}
 		if h.User != "" {
 			fmt.Fprintf(b, "user = %q\n", h.User)
