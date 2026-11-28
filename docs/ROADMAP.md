@@ -1,11 +1,14 @@
 ---
-owner: @esengine
-backup: @SivanCola
+owner: @hamfreebird
+backup: @github-handle
 status: active
 reviewed: 2026-09-25
 ---
 
 # Reasonix 2.x roadmap
+
+> Upstream archive. This fork does not follow this roadmap, publish releases or
+> set dates; the plan below is kept as upstream history only.
 
 ## Purpose
 

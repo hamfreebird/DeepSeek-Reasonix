@@ -1,7 +1,7 @@
 <!--
-Target branch: 2.x features and fixes go to `studio`. 1.x takes bug fixes,
-provider/API compatibility, release/updater, security and platform stability
-only, on `main-v2`.
+This is a personal fork with no contribution process. Nothing here promises a
+review, a merge or a reply. The sections below are the evidence format a change
+should arrive with.
 -->
 
 ## Summary

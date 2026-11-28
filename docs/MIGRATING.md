@@ -1,11 +1,14 @@
 ---
-owner: @esengine
-backup: @SivanCola
+owner: @hamfreebird
+backup: @github-handle
 status: active
 reviewed: 2026-10-04
 ---
 
 # Moving from Reasonix 1.x to 2.x
+
+> Upstream archive. The 1.x line and its download channels are not part of this
+> fork; the steps below document the upstream product only.
 
 ## Purpose
 
