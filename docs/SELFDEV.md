@@ -21,7 +21,7 @@ reload after a build otherwise).
 
 | Command | What it does |
 | --- | --- |
-| `reasonix self build [--dir DIR]` | Build `./cmd/reasonix` into `<home>/selfdev/builds/<commit>-<ts>` |
+| `reasonix self build [--dir DIR]` | Build `./cmd/reasonix` and `./cmd/reasonix-studio-host` into `<home>/selfdev/builds/<commit>-<ts>` |
 | `reasonix self list` | Known builds, newest first |
 | `reasonix self switch <id\|latest>` | Make the build the supervisor's next start; records the outgoing one |
 | `reasonix self rollback` | Restore the outgoing build |
@@ -42,6 +42,23 @@ its own build store and a port in `5274-5473` (`REASONIX_SELFDEV_PORT`).
    session resumes.
 4. If the new build exits during the 3-second health window, the supervisor
    restores `previous` and restarts once.
+
+## The iteration kernel
+
+`reasonix self workspace start` supervises a Studio kernel on a fixed loopback
+address instead of running one process.
+
+- Every start picks the active build's `reasonix-studio-host` when the store has
+  one, and re-reads the token.
+- The supervisor restarts the kernel when the build pointer moves and when it
+  exits unexpectedly, rolling back to `previous` after repeated early exits.
+- A restart carries `REASONIX_SELFDEV_RESUME=1`.
+- The pane keeps its runtime ID: the next read re-attaches the local entry for a
+  fresh token, re-opens the far runtime on the transcript it was showing, and
+  retries.
+- The kernel resumes that transcript and submits one continuation turn, telling
+  the agent to read the todo list and take the next unfinished step. An idle
+  conversation may answer that nothing is left.
 
 ## Isolation
 
@@ -72,9 +89,12 @@ reasonix self workspace start --id iter1 --port 5290
 ```
 
 It prints the host name (`selfdev-iter1`). Open it from Studio's remote hosts:
-the pane is a normal conversation over the checkout, and the `reasonix self
-build` / `switch` it runs are the ones the supervisor reloads next. The host
-shares this process's home, so settings, sessions and the token resolve once.
+the pane is a normal conversation over the checkout. The host shares this
+process's home, so settings, sessions and the token resolve once.
+
+Its toolbar carries the iteration controls — build, switch, roll back — which
+reach this kernel rather than the window's own build store. A switch restarts
+the kernel underneath the pane, and the conversation resumes and goes on.
 
 ## Starting the next iteration
 

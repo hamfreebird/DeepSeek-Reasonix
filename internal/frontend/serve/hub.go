@@ -85,6 +85,8 @@ type Hub struct {
 	muxes   *eventMuxes
 	// dispatch remembers the panes a task was handed to; see dispatch.go.
 	dispatch dispatchBook
+	// resume is the one continuation turn a restarted kernel still owes.
+	resume *resumeGate
 }
 
 // approvalStance is the Ask/Auto/YOLO posture the frontend is in, held by the
@@ -167,6 +169,8 @@ type HubOptions struct {
 	// Remote reaches workspaces on other machines. Nil refuses them: a server
 	// that dials onward on a request's say-so is someone else's way in.
 	Remote RemoteAttacher
+	// Resume says a supervisor restarted this kernel: one pane continues.
+	Resume bool
 	// WSL lists the WSL distributions on this machine. Nil uses the system
 	// wsl.exe, which is absent anywhere but Windows.
 	WSL wsl.Runner
@@ -221,7 +225,17 @@ func NewHub(opts HubOptions) *Hub {
 		stance:   &approvalStance{},
 		changes:  NewBroadcaster(),
 		muxes:    newEventMuxes(),
+		resume:   resumeGateFor(opts.Resume),
 	}
+}
+
+// resumeGateFor is the hub's continuation permission: one, when a supervisor
+// restarted this kernel, and none when a person opened it.
+func resumeGateFor(resumable bool) *resumeGate {
+	if !resumable {
+		return nil
+	}
+	return &resumeGate{pending: true}
 }
 
 // AuthToken and AuthMode report the gate every runtime shares, so a host still
@@ -439,6 +453,7 @@ func (h *Hub) openBound(ctx context.Context, req OpenRequest, inherited *agentco
 		leases.Release()
 		return nil, err
 	}
+	h.continueResumedPane(func(text string) { srv.ctl().SubmitHTTPFormat(text, "") }, req.SessionPath)
 	return rt, nil
 }
 
@@ -563,6 +578,7 @@ func (h *Hub) Handler() http.Handler {
 	hostMux.HandleFunc("GET /remotes/wsl", h.remoteWSLDistros)
 	hostMux.HandleFunc("GET /remotes/{host}/tree", h.remoteTree)
 	h.registerRemoteSessionRoutes(hostMux)
+	h.registerRemoteSelfDevRoutes(hostMux)
 	hostMux.HandleFunc("GET /remotes/{host}/dirs", h.remoteDirs)
 	hostMux.HandleFunc("GET /remotes/{host}/probe", h.remoteProbe)
 	hostMux.HandleFunc("POST /remotes/{host}/workspaces", h.addRemoteWorkspace)
@@ -651,7 +667,7 @@ func (h *Hub) routeDefault(w http.ResponseWriter, r *http.Request) {
 	h.mu.RUnlock()
 	if local == nil {
 		if far != nil {
-			refuseDeviceBeforeForwarding(refuseLocalOnly(remoteProxy(far.remote.ep))).ServeHTTP(w, r)
+			refuseDeviceBeforeForwarding(refuseLocalOnly(h.remotePaneHandler(far))).ServeHTTP(w, r)
 			return
 		}
 		// A reload with every pane closed still needs the page back. Only past
@@ -670,7 +686,7 @@ func (h *Hub) routeDefault(w http.ResponseWriter, r *http.Request) {
 // prefix is stripped here so the runtime's own routes stay unprefixed.
 func (h *Hub) publish(rt *Runtime) error {
 	if rt.remote != nil {
-		rt.handler = http.StripPrefix(runtimePrefix+rt.ID, refuseDeviceBeforeForwarding(refuseLocalOnly(remoteProxy(rt.remote.ep))))
+		rt.handler = http.StripPrefix(runtimePrefix+rt.ID, refuseDeviceBeforeForwarding(refuseLocalOnly(h.remotePaneHandler(rt))))
 	} else {
 		rt.Server.bindMu.Lock()
 		rt.Server.mu.Lock()

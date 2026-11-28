@@ -281,4 +281,10 @@ export const SETTINGS: Messages = {
   "settings.selfdev_current": { zh: "当前构建", en: "Current build" },
   "settings.selfdev_running": { zh: "运行中", en: "Running" },
   "settings.selfdev_no_builds": { zh: "还没有构建", en: "No builds yet" },
+  "settings.selfdev_pane": { zh: "迭代", en: "Iterate" },
+  "settings.selfdev_pane_hint": { zh: "构建、切换或回滚这一会话所在机器的构建；切换后会话自动恢复并继续", en: "Build, switch or roll back on the machine this conversation runs on; a switch resumes the session and goes on" },
+  "settings.selfdev_current_n": { zh: "当前构建：{id}", en: "Current build: {id}" },
+  "settings.selfdev_built": { zh: "已构建，可切换", en: "Built; ready to switch" },
+  "settings.selfdev_switched": { zh: "已切换，内核正在重启，会话稍后自动恢复", en: "Switched; the kernel is restarting and the session resumes shortly" },
+  "settings.selfdev_rolled_back": { zh: "已回滚", en: "Rolled back" },
 };

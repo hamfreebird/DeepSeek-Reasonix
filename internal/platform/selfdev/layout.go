@@ -36,6 +36,19 @@ func (l Layout) ExeName() string {
 
 func (l Layout) Exe(id string) string { return filepath.Join(l.BuildDir(id), l.ExeName()) }
 
+// HostExeName is the Studio kernel of the same build: the process an iteration
+// pane talks to, which has to be rebuilt beside the CLI for a switch to reach it.
+func (l Layout) HostExeName() string {
+	if runtime.GOOS == "windows" {
+		return "reasonix-studio-host.exe"
+	}
+	return "reasonix-studio-host"
+}
+
+func (l Layout) HostExe(id string) string {
+	return filepath.Join(l.BuildDir(id), l.HostExeName())
+}
+
 // Current names the build the supervisor starts.
 func (l Layout) Current() (string, error) { return l.readPointer(currentName) }
 
@@ -148,6 +161,7 @@ type BuildInfo struct {
 	SourceDir string `json:"sourceDir"`
 	GoVersion string `json:"goVersion"`
 	Size      int64  `json:"size"`
+	HostSize  int64  `json:"hostSize,omitempty"`
 }
 
 func (l Layout) writeManifest(info BuildInfo) error {

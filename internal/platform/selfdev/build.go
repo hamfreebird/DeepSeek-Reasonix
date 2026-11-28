@@ -23,8 +23,11 @@ type BuildRequest struct {
 	Stderr    io.Writer
 }
 
-// Build compiles ./cmd/reasonix into a new versioned directory and records its
-// manifest. It never touches a running binary.
+// Build compiles ./cmd/reasonix and the Studio kernel beside it into a new
+// versioned directory and records the manifest. Both are needed for one switch:
+// the CLI is what `self run` supervises, the kernel is what an iteration pane
+// talks to, and a pane that kept its old kernel would never see the change. It
+// never touches a running binary.
 func (l Layout) Build(ctx context.Context, req BuildRequest) (BuildInfo, error) {
 	if req.SourceDir == "" {
 		return BuildInfo{}, errors.New("selfdev: source dir is required")
@@ -65,6 +68,22 @@ func (l Layout) Build(ctx context.Context, req BuildRequest) (BuildInfo, error) 
 		_ = os.RemoveAll(dir)
 		return BuildInfo{}, fmt.Errorf("selfdev: built binary: %w", err)
 	}
+	hostExe := l.HostExe(id)
+	host := exec.CommandContext(ctx, goexe, "build", "-trimpath",
+		"-ldflags", "-s -w -X main.version="+version, "-o", hostExe, "./cmd/reasonix-studio-host")
+	host.Dir = src
+	host.Env = req.Env
+	host.Stdout = req.Stdout
+	host.Stderr = req.Stderr
+	if err := host.Run(); err != nil {
+		_ = os.RemoveAll(dir)
+		return BuildInfo{}, fmt.Errorf("selfdev: go build studio host: %w", err)
+	}
+	hfi, err := os.Stat(hostExe)
+	if err != nil {
+		_ = os.RemoveAll(dir)
+		return BuildInfo{}, fmt.Errorf("selfdev: built studio host: %w", err)
+	}
 	info := BuildInfo{
 		ID:        id,
 		Commit:    commit,
@@ -73,6 +92,7 @@ func (l Layout) Build(ctx context.Context, req BuildRequest) (BuildInfo, error) 
 		SourceDir: src,
 		GoVersion: goVersion(ctx, goexe),
 		Size:      fi.Size(),
+		HostSize:  hfi.Size(),
 	}
 	if err := l.writeManifest(info); err != nil {
 		return BuildInfo{}, err

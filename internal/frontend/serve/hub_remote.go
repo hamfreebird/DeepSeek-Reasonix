@@ -12,6 +12,7 @@ import (
 	"net/http/httputil"
 	"net/url"
 	"strings"
+	"sync"
 	"time"
 
 	"reasonix/internal/contract/config"
@@ -58,11 +59,51 @@ func (ep RemoteEndpoint) validate() error {
 // assembly. Grouped rather than spread across Runtime so that "is this pane
 // remote" is one question with one answer.
 type remoteBinding struct {
+	// mu guards ep, which a restarted kernel changes under a live pane.
+	mu sync.RWMutex
 	ep RemoteEndpoint
 	// release drops this pane's hold on the connection its endpoint rides.
 	// Several panes share one, so the last one out closes it, not the first.
 	release func()
+	// reopen serialises bringing one restarted kernel back.
+	reopen sync.Mutex
 }
+
+func (b *remoteBinding) endpoint() RemoteEndpoint {
+	b.mu.RLock()
+	defer b.mu.RUnlock()
+	return b.ep
+}
+
+// replace points the pane at a kernel it was re-attached to and returns the
+// release its old endpoint no longer needs. The caller calls it outside the
+// lock: a release may close a link, which is not something to hold a read lock
+// across.
+func (b *remoteBinding) replace(ep RemoteEndpoint, release func()) func() {
+	b.mu.Lock()
+	defer b.mu.Unlock()
+	old := b.release
+	b.ep, b.release = ep, release
+	return old
+}
+
+// drop gives back this pane's hold. Safe after a re-attach: it releases the
+// endpoint the pane ended on, not the one it opened with.
+func (b *remoteBinding) drop() {
+	b.mu.Lock()
+	release := b.release
+	b.release = nil
+	b.mu.Unlock()
+	if release != nil {
+		release()
+	}
+}
+
+// iterLocalIteration is the naming convention of a workspace this fork runs on
+// the loopback for one iteration. Only those panes are recovered in place: a
+// kernel reached over SSH has its link's own reconnect, and re-opening its
+// runtime here would fight it.
+func iterLocalIteration(host string) bool { return strings.HasPrefix(host, "selfdev-") }
 
 // farCloseTimeout bounds the retire call. A window shutting down closes every
 // pane in turn, so one unreachable machine must not hold up the rest.
@@ -376,21 +417,22 @@ func (rt *Runtime) Remote() (RemoteEndpoint, bool) {
 	if rt.remote == nil {
 		return RemoteEndpoint{}, false
 	}
-	return rt.remote.ep, true
+	return rt.remote.endpoint(), true
 }
 
 // closeFarRuntime retires the runtime this pane was driving on the other
 // machine. Best effort: the link may already be down, and a pane that cannot
 // be closed locally is worse than one that leaked a runtime remotely.
 func (rt *Runtime) closeFarRuntime() {
-	id := rt.remote.ep.RemoteID
+	ep := rt.remote.endpoint()
+	id := ep.RemoteID
 	if id == "" {
 		return
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), farCloseTimeout)
 	defer cancel()
-	if err := farCall(ctx, rt.remote.ep, "/runtimes/"+url.PathEscape(id)+"/close", nil, nil); err != nil {
-		slog.Warn("serve: retire remote runtime", "host", rt.remote.ep.Host, "id", id, "err", err)
+	if err := farCall(ctx, ep, "/runtimes/"+url.PathEscape(id)+"/close", nil, nil); err != nil {
+		slog.Warn("serve: retire remote runtime", "host", ep.Host, "id", id, "err", err)
 	}
 }
 
@@ -398,7 +440,7 @@ func (rt *Runtime) closeFarRuntime() {
 // so neither this one's filepath rules nor a single separator can cut its name
 // — the remote spells it, and both separators reach us.
 func (rt *Runtime) remoteView() RuntimeView {
-	ep := rt.remote.ep
+	ep := rt.remote.endpoint()
 	return RuntimeView{
 		ID:               rt.ID,
 		Base:             runtimePrefix + rt.ID,
@@ -454,4 +496,116 @@ func remoteProxy(ep RemoteEndpoint) http.Handler {
 		}
 		proxy.ServeHTTP(w, r)
 	})
+}
+
+// errRemotePaneStale is a far kernel that answered, but no longer knows the
+// runtime this pane drives: the process was restarted and its panes went with
+// it. It is not the link being down, which is why the handler gets a chance to
+// re-open the runtime instead of reporting an outage.
+var errRemotePaneStale = errors.New("the remote pane's runtime is gone")
+
+// remoteProxyStale forwards a pane's requests and, on a far kernel that has
+// lost the runtime, or a dial that never landed, sets stale and writes nothing
+// — the caller may then bring the kernel back and send the request once more.
+// A second failure is the caller's to report.
+func remoteProxyStale(stale *bool, ep RemoteEndpoint) http.Handler {
+	target := &url.URL{Scheme: "http", Host: ep.Addr, Path: ep.Base}
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(pr *httputil.ProxyRequest) {
+			pr.SetURL(target)
+			pr.Out.Host = target.Host
+			pr.Out.Header.Set("Cookie", cookieToken+"="+ep.Token)
+		},
+		FlushInterval: -1,
+		ModifyResponse: func(resp *http.Response) error {
+			// 401 is the token a restarted kernel no longer honours, 404 the
+			// runtime ID it no longer holds. Either one is the pane's kernel
+			// coming back with nothing of the old process.
+			if resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusNotFound {
+				return errRemotePaneStale
+			}
+			return nil
+		},
+		ErrorHandler: func(http.ResponseWriter, *http.Request, error) { *stale = true },
+	}
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if !hostReach(r) && agentPresetMutation(r) {
+			refuseAgentPresetEdit(w)
+			return
+		}
+		proxy.ServeHTTP(w, r)
+	})
+}
+
+// remotePaneHandler reaches a proxied pane's kernel, and brings it back after
+// the iteration supervisor restarted it: re-attach, re-open the far runtime on
+// the pane's transcript, and retry a bodyless request once. A submission is not
+// replayed, and a pane on another machine keeps its link's own reconnect.
+func (h *Hub) remotePaneHandler(rt *Runtime) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		for attempt := 0; ; attempt++ {
+			ep := rt.remote.endpoint()
+			stale := false
+			remoteProxyStale(&stale, ep).ServeHTTP(w, r)
+			if !stale {
+				return
+			}
+			if attempt > 0 || !bodylessRemote(r) || !iterLocalIteration(ep.Host) {
+				refuse(w, http.StatusBadGateway, "remote.unreachable",
+					"the remote kernel is not answering", map[string]any{"host": ep.Host})
+				return
+			}
+			if err := h.reopenRemotePane(r.Context(), rt); err != nil {
+				refuse(w, http.StatusBadGateway, "remote.unreachable",
+					"the remote kernel did not come back", map[string]any{"host": ep.Host, "detail": err.Error()})
+				return
+			}
+		}
+	})
+}
+
+func bodylessRemote(r *http.Request) bool {
+	return r.Method == http.MethodGet || r.Method == http.MethodHead
+}
+
+// reopenRemotePane re-attaches host and re-opens the runtime the pane was
+// showing, keeping this side's runtime ID so every open stream and stored base
+// keeps addressing the same pane. The supervisor restarts the kernel within a
+// second, so a few attempts cover the gap. The transcript passed here is what
+// the far kernel resumes, and resuming it is what makes the agent go on.
+func (h *Hub) reopenRemotePane(ctx context.Context, rt *Runtime) error {
+	if h.opts.Remote == nil || rt.remote == nil {
+		return errors.New("no link to bring back")
+	}
+	rt.remote.reopen.Lock()
+	defer rt.remote.reopen.Unlock()
+	cur := rt.remote.endpoint()
+	deadline := time.Now().Add(3 * time.Second)
+	for {
+		next, release, err := h.opts.Remote.Attach(ctx, cur.Host, cur.Workspace)
+		if err == nil {
+			if iterLocalIteration(next.Host) {
+				next.Origin = "http://" + next.Addr
+			}
+			var far RuntimeView
+			if err = farCall(ctx, next, "/runtimes", OpenRequest{
+				Root:        next.Workspace,
+				SessionPath: cur.SessionPath,
+			}, &far); err == nil {
+				next.Base, next.RemoteID, next.SessionPath = far.Base, far.ID, far.SessionPath
+				next.Composition = far.AgentComposition
+				if old := rt.remote.replace(next, release); old != nil {
+					old()
+				}
+				return nil
+			}
+			if release != nil {
+				release()
+			}
+		}
+		if ctx.Err() != nil || time.Now().After(deadline) {
+			return err
+		}
+		time.Sleep(200 * time.Millisecond)
+	}
 }

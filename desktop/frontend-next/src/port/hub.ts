@@ -199,6 +199,24 @@ export interface HistorySearch {
   index: HistoryIndex;
 }
 
+export interface SelfDevBuild {
+  id: string;
+  commit: string;
+  builtAt: string;
+  size: number;
+  hostSize?: number;
+}
+
+/** One iteration kernel's build store: the pointer a switch moves, and the
+ *  process the supervisor last started from it. */
+export interface SelfDevStatus {
+  root: string;
+  current: string;
+  previous: string;
+  running: { build: string; pid: number; startedAt: string };
+  builds: SelfDevBuild[];
+}
+
 export interface HubPort extends SharePort {
   runtimes(): Promise<RuntimeView[]>;
   open(req: { root?: string; sessionPath?: string; agentComposition?: string }): Promise<RuntimeView>;
@@ -245,6 +263,11 @@ export interface HubPort extends SharePort {
   // Opens a pane on another machine. Slow the first time — the kernel may be
   // installing itself over there — so the caller polls remoteHosts for the step.
   openRemote(req: { host: string; workspace?: string; sessionPath?: string; agentComposition?:string }): Promise<RuntimeView>;
+  // The build store of the machine a conversation runs on, reached through the
+  // same attacher the pane is: an iteration pane drives its own kernel instead
+  // of sending its user back to a terminal.
+  selfDevStatus(host: string): Promise<SelfDevStatus>;
+  selfDevAction(host: string, action: "build" | "switch" | "rollback"): Promise<unknown>;
   // The far machine's own workspaces, or null while nothing is open on it:
   // there is no kernel over there to ask until a pane puts one there.
   remoteTree(host: string, window?: TreeWindow): Promise<TreeWorkspace[] | null>;
@@ -494,6 +517,15 @@ export class SseHub implements HubPort {
         operationId,
       ),
     );
+  }
+
+  selfDevStatus(host: string) {
+    return this.get<SelfDevStatus>(`/remotes/${encodeURIComponent(host)}/selfdev/status`);
+  }
+
+  selfDevAction(host: string, action: "build" | "switch" | "rollback") {
+    const path = `/remotes/${encodeURIComponent(host)}/selfdev/${action}`;
+    return this.post<unknown>(path, action === "switch" ? { id: "latest" } : {});
   }
 
   async removeRemoteSession(host: string, path: string) {

@@ -1,5 +1,5 @@
 import type { AgentPort } from "./port";
-import type { HistorySearch, HubPort, RuntimeView, TreeSession, TreeWindow, TreeWorkspace } from "./hub";
+import type { HistorySearch, HubPort, RuntimeView, SelfDevStatus, TreeSession, TreeWindow, TreeWorkspace } from "./hub";
 import type { RemoteHost, RemoteListing, RemoteProbe } from "./remote";
 import type { PhoneAction, PhoneList, PhoneView, ShareStatus } from "./share";
 import { MockPort } from "./mock";
@@ -110,6 +110,25 @@ export class MockHub implements HubPort {
     view.agentComposition = await port.agentComposition() ?? undefined;
     this.views.push(view);
     return Promise.resolve(view);
+  }
+
+  // One build store, so the pane's iteration controls can be designed without
+  // a kernel behind them.
+  selfDevStatus(_host: string) {
+    return Promise.resolve<SelfDevStatus>({
+      root: "/srv/selfdev",
+      current: "abc1234-20261129T000000",
+      previous: "def5678-20261128T000000",
+      running: { build: "abc1234-20261129T000000", pid: 42, startedAt: "2026-11-29T00:00:00Z" },
+      builds: [
+        { id: "abc1234-20261129T000000", commit: "abc1234", builtAt: "2026-11-29T00:00:00Z", size: 1 },
+        { id: "def5678-20261128T000000", commit: "def5678", builtAt: "2026-11-28T00:00:00Z", size: 1 },
+      ],
+    });
+  }
+
+  selfDevAction(_host: string, action: "build" | "switch" | "rollback") {
+    return Promise.resolve({ current: action === "rollback" ? "def5678-20261128T000000" : "abc1234-20261129T000000" });
   }
 
   // A far machine's filesystem, deep enough that walking down and back up can

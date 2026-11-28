@@ -9,6 +9,7 @@ import { useDismiss } from "./dismiss";
 import { useFolded } from "./usefold";
 import { ariaChord, chord } from "./keys";
 import { PhonePop } from "./PhonePop";
+import { SelfDevPop, isIterationHost } from "./SelfDevPop";
 import { ViewSwitch } from "./ViewSwitch";
 import { TooltipButton } from "./TooltipButton";
 import { workspaceDirectoryDescription } from "./workspaceDirectory";
@@ -144,6 +145,7 @@ export function Chrome({ port, status, workspace: ws, title, steer, account, hos
             <StudioIcon name="search" />
           </TooltipButton>
         )}
+        {hub && host && isIterationHost(host) && <SelfDevPop hub={hub} host={host} />}
         {hub && onError && <PhonePop hub={hub} />}
         <TooltipButton
           className="thbtn theme-toggle"

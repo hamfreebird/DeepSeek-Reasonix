@@ -37,6 +37,8 @@ type WorkspaceOptions struct {
 	Version  string
 	// Env is the host's complete environment (nil inherits the caller's).
 	Env []string
+	// Stderr receives the kernel's own diagnostics; nil uses this process's.
+	Stderr io.Writer
 }
 
 type workspaceHandshake struct {
@@ -104,7 +106,10 @@ func StartWorkspace(ctx context.Context, root string, opts WorkspaceOptions) (*W
 		_ = stdinR.Close()
 		return nil, fmt.Errorf("selfdev: host stdout: %w", err)
 	}
-	cmd.Stderr = os.Stderr
+	cmd.Stderr = opts.Stderr
+	if cmd.Stderr == nil {
+		cmd.Stderr = os.Stderr
+	}
 	if err := cmd.Start(); err != nil {
 		_ = stdinW.Close()
 		_ = stdinR.Close()

@@ -460,6 +460,7 @@ func assemble(ctx context.Context, logs, handshakeTo io.Writer, shell shellIdent
 		BrowserHost:    browserHost,
 		Asks:           asks,
 		Remote:         remotehost.New(ctx, version, asks),
+		Resume:         resumeRequested(),
 		OnClose:        func(rt *serve.Runtime) { tracker.Drop(paneKey(rt.Events)) },
 		Install:        studioInstall(shell),
 		Update:         studioUpdateHost(shell, owner),
@@ -586,6 +587,13 @@ func hostServeConfig(cfg config.ServeConfig) config.ServeConfig {
 	cfg.PasswordHash = ""
 	cfg.BehindProxy = false
 	return cfg
+}
+
+// resumeRequested reports a kernel a supervisor restarted rather than one a
+// person opened. The supervisor sets it on every restart, so the first pane
+// resumed here picks the task up instead of only its transcript.
+func resumeRequested() bool {
+	return strings.TrimSpace(os.Getenv("REASONIX_SELFDEV_RESUME")) != ""
 }
 
 // hostNotifications is the sink wrapper every runtime gets, plus the holder the

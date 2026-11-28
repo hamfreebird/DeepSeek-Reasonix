@@ -436,6 +436,8 @@ const SAID: Record<string, string> = {
   // 接口。和「被拒绝」分开写：一个是那次请求的事，一个是那台机器该升级了。
   "remote.kernel_too_old": "kernel.the_reasonix_on_host_is",
   "remote.not_available": "kernel.this_kernel_does_not_open",
+  "remote.unavailable": "kernel.this_kernel_has_no_remote",
+  "selfdev.unknown_action": "kernel.that_is_not_a_self_development",
   "remote.name_required": "kernel.give_this_machine_a_name",
   "remote.host_required": "kernel.say_which_address_to_dial",
   "phones.unavailable": "kernel.this_window_is_not_connected",

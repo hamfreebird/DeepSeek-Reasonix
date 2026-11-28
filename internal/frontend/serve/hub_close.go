@@ -39,9 +39,7 @@ func (h *Hub) Close(id string) error {
 	if rt.remote != nil {
 		// Releasing the forward first would strand the far session's write lease.
 		rt.closeFarRuntime()
-		if rt.remote.release != nil {
-			rt.remote.release()
-		}
+		rt.remote.drop()
 		return nil
 	}
 	if err := rt.Server.Controller().Snapshot(); err != nil {

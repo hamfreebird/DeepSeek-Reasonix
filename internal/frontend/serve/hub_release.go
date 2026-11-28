@@ -20,7 +20,7 @@ func (h *Hub) paneRunningKnown(ctx context.Context, rt *Runtime) (running, known
 	if rt.Local() {
 		return rt.Server.Controller().Running(), true
 	}
-	ep := rt.remote.ep
+	ep := rt.remote.endpoint()
 	var st struct {
 		Running bool  `json:"running"`
 		Busy    *bool `json:"busy"`

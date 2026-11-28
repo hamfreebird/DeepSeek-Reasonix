@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -81,7 +82,27 @@ func selfWorkspaceCommand(layout selfdev.Layout, args []string, version string) 
 	if err := cfg.SaveTo(config.UserConfigPath()); err != nil {
 		return selfFail(err)
 	}
-	ws, err := selfdev.StartWorkspace(context.Background(), layout.Root, selfdev.WorkspaceOptions{
+	if jsonOut {
+		ws, err := selfdev.StartWorkspace(context.Background(), layout.Root, selfdev.WorkspaceOptions{
+			ID:       id,
+			Worktree: worktree,
+			Home:     home,
+			HostPath: hostPath,
+			PageDir:  page,
+			Addr:     "127.0.0.1:" + strconv.Itoa(port),
+			Version:  version,
+			Env:      os.Environ(),
+			Stderr:   os.Stderr,
+		})
+		if err != nil {
+			return selfFail(err)
+		}
+		return selfJSON(ws.Workspace)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	said := false
+	err = layout.SuperviseWorkspace(ctx, selfdev.WorkspaceSupervisorOptions{
 		ID:       id,
 		Worktree: worktree,
 		Home:     home,
@@ -90,16 +111,17 @@ func selfWorkspaceCommand(layout selfdev.Layout, args []string, version string) 
 		Addr:     "127.0.0.1:" + strconv.Itoa(port),
 		Version:  version,
 		Env:      os.Environ(),
+		Stderr:   os.Stderr,
+		OnStart: func(ws selfdev.Workspace) {
+			if said {
+				return
+			}
+			said = true
+			fmt.Printf("workspace: %s\nhost:      %s\naddr:      %s\npid:       %d\n", id, name, ws.Addr, ws.PID)
+			fmt.Printf("open it from Studio's remote hosts; a switch or a crash restarts the kernel here\n")
+		},
 	})
 	if err != nil {
-		return selfFail(err)
-	}
-	if jsonOut {
-		return selfJSON(ws.Workspace)
-	}
-	fmt.Printf("workspace: %s\nhost:      %s\naddr:      %s\npid:       %d\n", id, name, ws.Addr, ws.PID)
-	fmt.Printf("open it from Studio's remote hosts\n")
-	if err := ws.Wait(); err != nil {
 		if errors.Is(err, context.Canceled) {
 			return 130
 		}
